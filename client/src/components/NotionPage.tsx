@@ -1,7 +1,12 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Plus, List, X, GripVertical } from "lucide-react";
+import { ChevronRight, Plus, List, X, GripVertical, Table } from "lucide-react";
 import type { ContentBlock } from "@/lib/pagesStore";
+
+interface TableData {
+  headers: string[];
+  rows: string[][];
+}
 
 interface NotionPageProps {
   title: string;
@@ -114,19 +119,43 @@ export function NotionPage({
   );
 
   const addBlock = useCallback(
-    (type: "text" | "toggle") => {
-      const newBlock: ContentBlock = {
-        id: Date.now().toString(),
-        type,
-        content: "",
-        ...(type === "toggle" ? { toggleTitle: "", isOpen: true } : {}),
-      };
+    (type: "text" | "toggle" | "table") => {
+      let newBlock: ContentBlock;
+      
+      if (type === "table") {
+        const tableData: TableData = {
+          headers: ["Column 1", "Column 2", "Column 3"],
+          rows: [["", "", ""], ["", "", ""]],
+        };
+        newBlock = {
+          id: Date.now().toString(),
+          type: "table",
+          content: JSON.stringify(tableData),
+        };
+      } else if (type === "toggle") {
+        newBlock = {
+          id: Date.now().toString(),
+          type: "toggle",
+          content: "",
+          toggleTitle: "",
+          isOpen: true,
+        };
+      } else {
+        newBlock = {
+          id: Date.now().toString(),
+          type: "text",
+          content: "",
+        };
+      }
+      
       updateBlocks([...localBlocks, newBlock]);
       
-      setTimeout(() => {
-        const ref = blockRefs.current.get(newBlock.id);
-        ref?.focus();
-      }, 0);
+      if (type !== "table") {
+        setTimeout(() => {
+          const ref = blockRefs.current.get(newBlock.id);
+          ref?.focus();
+        }, 0);
+      }
     },
     [localBlocks, updateBlocks]
   );
@@ -159,6 +188,120 @@ export function NotionPage({
     [localBlocks, updateBlocks]
   );
 
+  const updateTableData = useCallback(
+    (blockId: string, tableData: TableData) => {
+      updateBlocks(
+        localBlocks.map((b) =>
+          b.id === blockId ? { ...b, content: JSON.stringify(tableData) } : b
+        )
+      );
+    },
+    [localBlocks, updateBlocks]
+  );
+
+  const renderTableBlock = (block: ContentBlock) => {
+    let tableData: TableData;
+    try {
+      tableData = JSON.parse(block.content);
+    } catch {
+      tableData = { headers: ["Column 1", "Column 2"], rows: [["", ""]] };
+    }
+
+    const updateCell = (rowIndex: number, colIndex: number, value: string) => {
+      const newRows = [...tableData.rows];
+      newRows[rowIndex] = [...newRows[rowIndex]];
+      newRows[rowIndex][colIndex] = value;
+      updateTableData(block.id, { ...tableData, rows: newRows });
+    };
+
+    const updateHeader = (colIndex: number, value: string) => {
+      const newHeaders = [...tableData.headers];
+      newHeaders[colIndex] = value;
+      updateTableData(block.id, { ...tableData, headers: newHeaders });
+    };
+
+    const addRow = () => {
+      const newRow = new Array(tableData.headers.length).fill("");
+      updateTableData(block.id, {
+        ...tableData,
+        rows: [...tableData.rows, newRow],
+      });
+    };
+
+    const addColumn = () => {
+      const newHeaders = [...tableData.headers, `Column ${tableData.headers.length + 1}`];
+      const newRows = tableData.rows.map((row) => [...row, ""]);
+      updateTableData(block.id, { headers: newHeaders, rows: newRows });
+    };
+
+    return (
+      <div className="my-2 overflow-x-auto">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr>
+              {tableData.headers.map((header, colIndex) => (
+                <th
+                  key={colIndex}
+                  className="border border-border bg-muted/50 p-0"
+                >
+                  <input
+                    type="text"
+                    value={header}
+                    onChange={(e) => updateHeader(colIndex, e.target.value)}
+                    className="w-full border-none bg-transparent px-2 py-1.5 font-medium focus:outline-none"
+                    data-testid={`input-table-header-${block.id}-${colIndex}`}
+                  />
+                </th>
+              ))}
+              <th className="w-8 border border-border bg-muted/50 p-0">
+                <button
+                  onClick={addColumn}
+                  className="flex h-full w-full items-center justify-center py-1.5 text-muted-foreground hover:text-foreground"
+                  data-testid={`button-add-column-${block.id}`}
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {tableData.rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                {row.map((cell, colIndex) => (
+                  <td key={colIndex} className="border border-border p-0">
+                    <input
+                      type="text"
+                      value={cell}
+                      onChange={(e) => updateCell(rowIndex, colIndex, e.target.value)}
+                      className="w-full border-none bg-transparent px-2 py-1.5 focus:outline-none"
+                      data-testid={`input-table-cell-${block.id}-${rowIndex}-${colIndex}`}
+                    />
+                  </td>
+                ))}
+                <td className="w-8 border border-border"></td>
+              </tr>
+            ))}
+            <tr>
+              <td
+                colSpan={tableData.headers.length + 1}
+                className="border border-border p-0"
+              >
+                <button
+                  onClick={addRow}
+                  className="flex w-full items-center justify-center gap-1 py-1 text-xs text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                  data-testid={`button-add-row-${block.id}`}
+                >
+                  <Plus className="h-3 w-3" />
+                  New row
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
   return (
     <div className="mx-auto max-w-3xl px-8 py-8">
       <input
@@ -166,27 +309,28 @@ export function NotionPage({
         value={title}
         onChange={(e) => onTitleChange(e.target.value)}
         placeholder="Untitled"
-        className="mb-6 w-full border-none bg-transparent text-4xl font-bold tracking-tight placeholder:text-muted-foreground/40 focus:outline-none"
+        className="mb-4 w-full border-none bg-transparent text-4xl font-bold tracking-tight placeholder:text-muted-foreground/40 focus:outline-none"
         data-testid="input-page-title"
       />
 
-      <div className="space-y-1">
+      <div>
         {localBlocks.map((block, index) => (
           <div
             key={block.id}
-            className="group relative flex items-start gap-1"
+            className="group relative flex items-start"
             onMouseEnter={() => setActiveBlockId(block.id)}
             onMouseLeave={() => setActiveBlockId(null)}
           >
             <div
-              className={`flex w-6 shrink-0 items-center justify-center pt-2 opacity-0 transition-opacity ${
+              className={`flex w-6 shrink-0 items-center justify-center opacity-0 transition-opacity ${
                 activeBlockId === block.id ? "group-hover:opacity-100" : ""
               }`}
+              style={{ paddingTop: block.type === "text" ? "2px" : "6px" }}
             >
               <GripVertical className="h-4 w-4 cursor-grab text-muted-foreground/50" />
             </div>
 
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               {block.type === "text" && (
                 <textarea
                   ref={(el) => {
@@ -196,12 +340,13 @@ export function NotionPage({
                   onChange={(e) => handleTextChange(block.id, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(e, block.id, index)}
                   onPaste={(e) => handlePaste(e, block.id)}
-                  placeholder="Type '/' for commands, or just start typing..."
-                  className="min-h-[28px] w-full resize-none border-none bg-transparent py-1 text-base leading-relaxed placeholder:text-muted-foreground/40 focus:outline-none"
+                  placeholder={index === 0 ? "Type '/' for commands, or just start typing..." : ""}
+                  className="w-full resize-none border-none bg-transparent py-0.5 text-base leading-normal placeholder:text-muted-foreground/40 focus:outline-none"
                   rows={1}
                   style={{
                     height: "auto",
                     overflow: "hidden",
+                    minHeight: "24px",
                   }}
                   onInput={(e) => {
                     const target = e.target as HTMLTextAreaElement;
@@ -213,7 +358,7 @@ export function NotionPage({
               )}
 
               {block.type === "image" && (
-                <div className="relative my-2">
+                <div className="relative my-1">
                   <img
                     src={block.content}
                     alt="Pasted content"
@@ -232,7 +377,7 @@ export function NotionPage({
               )}
 
               {block.type === "toggle" && (
-                <div className="py-1">
+                <div className="py-0.5">
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => toggleBlockOpen(block.id)}
@@ -263,17 +408,18 @@ export function NotionPage({
                     />
                   </div>
                   {block.isOpen && (
-                    <div className="ml-5 mt-1 border-l-2 border-muted pl-3">
+                    <div className="ml-5 border-l-2 border-muted pl-3">
                       <textarea
                         value={block.content}
                         onChange={(e) => handleTextChange(block.id, e.target.value)}
                         onPaste={(e) => handlePaste(e, block.id)}
                         placeholder="Empty toggle. Click to add content."
-                        className="min-h-[28px] w-full resize-none border-none bg-transparent py-1 text-base leading-relaxed placeholder:text-muted-foreground/40 focus:outline-none"
+                        className="w-full resize-none border-none bg-transparent py-0.5 text-base leading-normal placeholder:text-muted-foreground/40 focus:outline-none"
                         rows={1}
                         style={{
                           height: "auto",
                           overflow: "hidden",
+                          minHeight: "24px",
                         }}
                         onInput={(e) => {
                           const target = e.target as HTMLTextAreaElement;
@@ -286,6 +432,8 @@ export function NotionPage({
                   )}
                 </div>
               )}
+
+              {block.type === "table" && renderTableBlock(block)}
             </div>
 
             {activeBlockId === block.id && localBlocks.length > 1 && (
@@ -302,7 +450,7 @@ export function NotionPage({
         ))}
       </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-2 flex gap-2">
         <Button
           variant="ghost"
           size="sm"
@@ -322,6 +470,16 @@ export function NotionPage({
         >
           <List className="h-3 w-3" />
           Toggle
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => addBlock("table")}
+          className="gap-1 text-muted-foreground"
+          data-testid="button-add-table"
+        >
+          <Table className="h-3 w-3" />
+          Table
         </Button>
       </div>
     </div>

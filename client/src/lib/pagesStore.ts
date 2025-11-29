@@ -2,7 +2,7 @@ import { useState, useCallback, useSyncExternalStore } from "react";
 
 export interface ContentBlock {
   id: string;
-  type: "text" | "image" | "toggle";
+  type: "text" | "image" | "toggle" | "table";
   content: string;
   toggleTitle?: string;
   isOpen?: boolean;
