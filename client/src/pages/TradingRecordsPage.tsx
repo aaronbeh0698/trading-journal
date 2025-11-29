@@ -5,89 +5,11 @@ import { StatsPanel } from "@/components/StatsPanel";
 import { TradesTable } from "@/components/TradesTable";
 import { TradeDialog } from "@/components/TradeDialog";
 import { FilterBar } from "@/components/FilterBar";
+import { useTrades } from "@/lib/tradesStore";
 import type { Trade } from "@/lib/types";
 
-// todo: remove mock functionality
-const initialMockTrades: Trade[] = [
-  {
-    id: "1",
-    date: "2024-11-28",
-    market: "BTC",
-    session: "NY",
-    status: "Win",
-    pnl: 250.5,
-    rr: 2.5,
-    rrx: 2.0,
-    direction: "Long",
-    tf: "15m",
-    comments: "Clean breakout from consolidation",
-    chartHTF: "https://tradingview.com/chart1",
-    chartLTF: "https://tradingview.com/chart2",
-  },
-  {
-    id: "2",
-    date: "2024-11-27",
-    market: "ETH",
-    session: "LONDON",
-    status: "Loss",
-    pnl: -120.0,
-    rr: 1.0,
-    rrx: 0.8,
-    direction: "Short",
-    tf: "1H",
-    comments: "Stopped out on news spike",
-    chartHTF: "",
-    chartLTF: "https://tradingview.com/chart3",
-  },
-  {
-    id: "3",
-    date: "2024-11-26",
-    market: "SOL",
-    session: "ASIA",
-    status: "Win",
-    pnl: 180.25,
-    rr: 3.0,
-    rrx: 2.5,
-    direction: "Long",
-    tf: "4H",
-    comments: "Perfect entry at support",
-    chartHTF: "https://tradingview.com/chart4",
-    chartLTF: "",
-  },
-  {
-    id: "4",
-    date: "2024-11-25",
-    market: "BTC",
-    session: "NY",
-    status: "Win",
-    pnl: 320.0,
-    rr: 4.0,
-    rrx: 3.5,
-    direction: "Long",
-    tf: "15m",
-    comments: "Strong momentum play",
-    chartHTF: "https://tradingview.com/chart5",
-    chartLTF: "https://tradingview.com/chart6",
-  },
-  {
-    id: "5",
-    date: "2024-11-24",
-    market: "XRP",
-    session: "ASIA",
-    status: "Loss",
-    pnl: -85.0,
-    rr: 1.0,
-    rrx: 0.6,
-    direction: "Short",
-    tf: "1H",
-    comments: "Fakeout on support break",
-    chartHTF: "",
-    chartLTF: "",
-  },
-];
-
 export default function TradingRecordsPage() {
-  const [trades, setTrades] = useState<Trade[]>(initialMockTrades);
+  const { trades, addTrade, updateTrade, deleteTrade } = useTrades();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
 
@@ -132,18 +54,14 @@ export default function TradingRecordsPage() {
   };
 
   const handleDeleteTrade = (id: string) => {
-    setTrades((prev) => prev.filter((t) => t.id !== id));
+    deleteTrade(id);
   };
 
   const handleSaveTrade = (tradeData: Omit<Trade, "id"> | Trade) => {
     if ("id" in tradeData) {
-      setTrades((prev) => prev.map((t) => (t.id === tradeData.id ? tradeData : t)));
+      updateTrade(tradeData);
     } else {
-      const newTrade: Trade = {
-        ...tradeData,
-        id: Date.now().toString(),
-      };
-      setTrades((prev) => [newTrade, ...prev]);
+      addTrade(tradeData);
     }
   };
 

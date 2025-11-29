@@ -1,14 +1,19 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import type { Trade } from "@/lib/types";
 
 interface TradingCalendarProps {
   trades: Trade[];
-  onDayClick?: (date: string) => void;
 }
 
-export function TradingCalendar({ trades, onDayClick }: TradingCalendarProps) {
+export function TradingCalendar({ trades }: TradingCalendarProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const tradesByDate = useMemo(() => {
@@ -107,50 +112,125 @@ export function TradingCalendar({ trades, onDayClick }: TradingCalendarProps) {
           const dayTrades = getDayTrades(day);
           const hasTrades = dayTrades.length > 0;
           const dayPnL = calculateDayPnL(dayTrades);
-          const wins = dayTrades.filter((t) => t.status === "Win").length;
-          const losses = dayTrades.filter((t) => t.status === "Loss").length;
           const isToday =
             new Date().toDateString() ===
             new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toDateString();
 
+          if (hasTrades) {
+            return (
+              <Popover key={day}>
+                <PopoverTrigger asChild>
+                  <div
+                    className={`aspect-square rounded-md p-1.5 hover-elevate cursor-pointer ${
+                      isToday ? "ring-1 ring-primary" : ""
+                    } bg-muted/50`}
+                    data-testid={`button-calendar-day-${day}`}
+                  >
+                    <div className="flex h-full flex-col">
+                      <span
+                        className={`text-sm ${
+                          isToday ? "font-semibold text-primary" : "text-muted-foreground"
+                        }`}
+                      >
+                        {day}
+                      </span>
+                      <div className="mt-auto">
+                        <p
+                          className={`text-xs font-mono font-semibold ${
+                            dayPnL >= 0 ? "text-chart-2" : "text-destructive"
+                          }`}
+                        >
+                          {dayPnL >= 0 ? "+" : ""}
+                          {dayPnL.toFixed(2)}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {dayTrades.length} trade{dayTrades.length > 1 ? "s" : ""}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </PopoverTrigger>
+                <PopoverContent className="w-72 p-0" align="start">
+                  <div className="border-b p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">
+                        {new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <span
+                        className={`font-mono font-semibold ${
+                          dayPnL >= 0 ? "text-chart-2" : "text-destructive"
+                        }`}
+                      >
+                        {dayPnL >= 0 ? "+" : ""}
+                        {dayPnL.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="max-h-64 overflow-auto">
+                    {dayTrades.map((trade) => (
+                      <div
+                        key={trade.id}
+                        className="flex items-center justify-between border-b px-3 py-2 last:border-b-0 hover-elevate"
+                        data-testid={`popover-trade-${trade.id}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {trade.direction === "Long" ? (
+                            <ArrowUpRight className="h-3.5 w-3.5 text-chart-2" />
+                          ) : (
+                            <ArrowDownRight className="h-3.5 w-3.5 text-destructive" />
+                          )}
+                          <Badge variant="outline" className="font-mono text-xs">
+                            {trade.market}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">{trade.session}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className={
+                              trade.status === "Win"
+                                ? "border-chart-2/30 bg-chart-2/10 text-chart-2"
+                                : "border-destructive/30 bg-destructive/10 text-destructive"
+                            }
+                          >
+                            {trade.status}
+                          </Badge>
+                          <span
+                            className={`font-mono text-sm font-medium ${
+                              trade.pnl >= 0 ? "text-chart-2" : "text-destructive"
+                            }`}
+                          >
+                            {trade.pnl >= 0 ? "+" : ""}
+                            {trade.pnl.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            );
+          }
+
           return (
             <div
               key={day}
-              className={`aspect-square rounded-md p-1.5 hover-elevate cursor-pointer ${
+              className={`aspect-square rounded-md p-1.5 ${
                 isToday ? "ring-1 ring-primary" : ""
-              } ${hasTrades ? "bg-muted/50" : ""}`}
-              onClick={() => onDayClick?.(formatDateKey(day))}
+              }`}
               data-testid={`button-calendar-day-${day}`}
             >
-              <div className="flex h-full flex-col">
-                <span
-                  className={`text-sm ${
-                    isToday ? "font-semibold text-primary" : "text-muted-foreground"
-                  }`}
-                >
-                  {day}
-                </span>
-                {hasTrades && (
-                  <div className="mt-auto space-y-0.5">
-                    <div className="flex gap-0.5">
-                      {wins > 0 && (
-                        <div className="h-1.5 flex-1 rounded-full bg-chart-2" />
-                      )}
-                      {losses > 0 && (
-                        <div className="h-1.5 flex-1 rounded-full bg-destructive" />
-                      )}
-                    </div>
-                    <p
-                      className={`text-[10px] font-mono ${
-                        dayPnL >= 0 ? "text-chart-2" : "text-destructive"
-                      }`}
-                    >
-                      {dayPnL >= 0 ? "+" : ""}
-                      {dayPnL.toFixed(0)}
-                    </p>
-                  </div>
-                )}
-              </div>
+              <span
+                className={`text-sm ${
+                  isToday ? "font-semibold text-primary" : "text-muted-foreground"
+                }`}
+              >
+                {day}
+              </span>
             </div>
           );
         })}

@@ -5,7 +5,7 @@ import type { Trade } from "@/lib/types";
 const mockTrades: Trade[] = [
   {
     id: "1",
-    date: "2024-11-28",
+    date: "2025-11-28",
     market: "BTC",
     session: "NY",
     status: "Win",
@@ -20,7 +20,7 @@ const mockTrades: Trade[] = [
   },
   {
     id: "2",
-    date: "2024-11-28",
+    date: "2025-11-28",
     market: "ETH",
     session: "LONDON",
     status: "Loss",
@@ -35,7 +35,7 @@ const mockTrades: Trade[] = [
   },
   {
     id: "3",
-    date: "2024-11-25",
+    date: "2025-11-25",
     market: "SOL",
     session: "ASIA",
     status: "Win",
@@ -50,7 +50,7 @@ const mockTrades: Trade[] = [
   },
   {
     id: "4",
-    date: "2024-11-20",
+    date: "2025-11-20",
     market: "BTC",
     session: "NY",
     status: "Loss",
@@ -66,9 +66,5 @@ const mockTrades: Trade[] = [
 ];
 
 export default function TradingCalendarExample() {
-  const handleDayClick = (date: string) => {
-    console.log("Day clicked:", date);
-  };
-
-  return <TradingCalendar trades={mockTrades} onDayClick={handleDayClick} />;
+  return <TradingCalendar trades={mockTrades} />;
 }
