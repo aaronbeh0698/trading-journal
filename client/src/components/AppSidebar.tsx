@@ -21,12 +21,16 @@ import {
   Image,
   ExternalLink,
   ChevronDown,
+  Plus,
+  FileText,
 } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Button } from "@/components/ui/button";
+import { usePages } from "@/lib/pagesStore";
 
 interface NavItem {
   title: string;
@@ -41,12 +45,6 @@ const mainNavItems: NavItem[] = [
   { title: "Gallery", url: "/gallery", icon: Image },
 ];
 
-const pagesNavItems: NavItem[] = [
-  { title: "交易反思", url: "/reflection", icon: BookOpen },
-  { title: "策略模型", url: "/strategy", icon: Target },
-  { title: "指标用法", url: "/indicators", icon: BarChart3 },
-];
-
 const externalLinks: NavItem[] = [
   {
     title: "Economic Calendar",
@@ -56,9 +54,22 @@ const externalLinks: NavItem[] = [
   },
 ];
 
+const iconMap: Record<string, typeof BookOpen> = {
+  BookOpen,
+  Target,
+  BarChart3,
+  FileText,
+};
+
 export function AppSidebar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const [pagesOpen, setPagesOpen] = useState(true);
+  const { pages, addPage } = usePages();
+
+  const handleNewPage = () => {
+    const newPage = addPage("Untitled");
+    setLocation(`/page/${newPage.id}`);
+  };
 
   return (
     <Sidebar>
@@ -100,31 +111,46 @@ export function AppSidebar() {
 
         <SidebarGroup>
           <Collapsible open={pagesOpen} onOpenChange={setPagesOpen}>
-            <CollapsibleTrigger asChild>
-              <SidebarGroupLabel className="flex cursor-pointer items-center justify-between text-xs uppercase tracking-wider text-muted-foreground hover-elevate rounded-md px-2 py-1">
-                <span>Pages</span>
-                <ChevronDown
-                  className={`h-3 w-3 transition-transform ${pagesOpen ? "" : "-rotate-90"}`}
-                />
-              </SidebarGroupLabel>
-            </CollapsibleTrigger>
+            <div className="flex items-center justify-between pr-2">
+              <CollapsibleTrigger asChild>
+                <SidebarGroupLabel className="flex cursor-pointer items-center gap-1 text-xs uppercase tracking-wider text-muted-foreground hover-elevate rounded-md px-2 py-1">
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${pagesOpen ? "" : "-rotate-90"}`}
+                  />
+                  <span>Pages</span>
+                </SidebarGroupLabel>
+              </CollapsibleTrigger>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={handleNewPage}
+                data-testid="button-new-page"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </Button>
+            </div>
             <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {pagesNavItems.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={location === item.url}
-                        data-testid={`link-nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
-                      >
-                        <Link href={item.url}>
-                          <item.icon className="h-4 w-4" />
-                          <span>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
+                  {pages.map((page) => {
+                    const IconComponent = iconMap[page.icon] || FileText;
+                    const pageUrl = `/page/${page.id}`;
+                    return (
+                      <SidebarMenuItem key={page.id}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={location === pageUrl}
+                          data-testid={`link-page-${page.id}`}
+                        >
+                          <Link href={pageUrl}>
+                            <IconComponent className="h-4 w-4" />
+                            <span>{page.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
                 </SidebarMenu>
               </SidebarGroupContent>
             </CollapsibleContent>

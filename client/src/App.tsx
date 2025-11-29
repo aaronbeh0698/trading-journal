@@ -9,9 +9,7 @@ import NotFound from "@/pages/not-found";
 import TradingRecordsPage from "@/pages/TradingRecordsPage";
 import CalendarPage from "@/pages/CalendarPage";
 import GalleryPage from "@/pages/GalleryPage";
-import ReflectionPage from "@/pages/ReflectionPage";
-import StrategyPage from "@/pages/StrategyPage";
-import IndicatorsPage from "@/pages/IndicatorsPage";
+import DynamicPage from "@/pages/DynamicPage";
 
 function Router() {
   return (
@@ -19,9 +17,7 @@ function Router() {
       <Route path="/" component={TradingRecordsPage} />
       <Route path="/calendar" component={CalendarPage} />
       <Route path="/gallery" component={GalleryPage} />
-      <Route path="/reflection" component={ReflectionPage} />
-      <Route path="/strategy" component={StrategyPage} />
-      <Route path="/indicators" component={IndicatorsPage} />
+      <Route path="/page/:id" component={DynamicPage} />
       <Route component={NotFound} />
     </Switch>
   );
